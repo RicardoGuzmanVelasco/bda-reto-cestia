@@ -9,6 +9,7 @@ import random
 import sys
 import time
 
+from company.client import accepts_observability, service_name
 from company.customers import customers
 from company.provider import METHODS, PaymentProvider
 from shop import observability
@@ -50,9 +51,12 @@ def session(shop: Shop, customer: Customer, rng: random.Random) -> None:
             method = "card"
 
 
-def run(n: int = 200, seed: int = 7, progress: bool = False) -> Shop:
+def run(n: int = 200, seed: int = 7, progress: bool = False, sink=None) -> Shop:
     rng = random.Random(seed)
-    shop = Shop(PaymentProvider(seed))
+    if sink is not None and accepts_observability():
+        shop = Shop(PaymentProvider(seed), observability=sink)
+    else:
+        shop = Shop(PaymentProvider(seed))
     people = customers(n)
     start = time.monotonic()
     for i, customer in enumerate(people, 1):
@@ -61,7 +65,7 @@ def run(n: int = 200, seed: int = 7, progress: bool = False) -> Shop:
             print(f"\r  {i}/{n} customers", end="", file=sys.stderr, flush=True)
     if progress:
         print(f"\r  {n}/{n} customers in {time.monotonic() - start:.0f} s. Sending the last events…", file=sys.stderr)
-    observability.flush()
+    getattr(shop, "observability", observability).flush()
     return shop
 
 
@@ -72,7 +76,8 @@ def main() -> None:
     if observability.SERVICE is None:
         sys.exit("First, do challenge 1: shop/observability.py is not connected to a service.")
     shop = run(args.customers, progress=True)
-    print(f"The day is complete: {len(shop.orders)} orders. Now look at your dashboard in {observability.SERVICE}.")
+    target = getattr(shop, "observability", None)
+    print(f"The day is complete: {len(shop.orders)} orders. Now look at your dashboard in {service_name(target)}.")
 
 
 if __name__ == "__main__":

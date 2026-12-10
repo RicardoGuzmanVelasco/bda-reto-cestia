@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from company.client import client
 from company.draw import draw
 from company.services import BY_NAME
 from shop import observability
@@ -44,9 +45,10 @@ def test_the_shop_does_not_fail_when_the_service_is_down(monkeypatch):
 
     monkeypatch.setattr(socket.socket, "connect", down)
     monkeypatch.setattr(socket, "getaddrinfo", down)
+    target = client()
     start = time.monotonic()
-    observability.track("test_network_down", "test-user", {"device": "test", "app_version": "test"})
-    observability.capture_error(RuntimeError("test"), "test-user", {"device": "test", "app_version": "test"})
+    target.track("test_network_down", "test-user", {"device": "test", "app_version": "test"})
+    target.capture_error(RuntimeError("test"), "test-user", {"device": "test", "app_version": "test"})
     assert time.monotonic() - start < 3, "without network, track and capture_error must not block the shop"
 
 

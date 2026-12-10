@@ -90,7 +90,7 @@ def test_a_rejected_coupon(shop, recorder, people):
 
 
 def test_privacy_and_format(recorder):
-    run(200)
+    run(200, sink=recorder)
     names = {c.name for c in customers(200)}
     missing = set(PLAN) - set(recorder.names())
     assert not missing, f"in one day of traffic, the shop did not send: {sorted(missing)}"

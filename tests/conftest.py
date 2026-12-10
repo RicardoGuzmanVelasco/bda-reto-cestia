@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from company.client import accepts_observability
 from company.customers import customers
 from company.provider import PaymentProvider, ProviderError
 from shop import observability
@@ -25,6 +26,9 @@ class Recorder:
     def capture_error(self, error, user_id, properties):
         self.errors.append((error, user_id, dict(properties)))
 
+    def flush(self):
+        pass
+
     def names(self) -> list[str]:
         return [e[0] for e in self.events]
 
@@ -37,9 +41,9 @@ class Recorder:
 @pytest.fixture
 def recorder(monkeypatch) -> Recorder:
     r = Recorder()
-    monkeypatch.setattr(observability, "track", r.track)
-    monkeypatch.setattr(observability, "capture_error", r.capture_error)
-    monkeypatch.setattr(observability, "flush", lambda: None)
+    for name in ("track", "capture_error", "flush"):
+        if hasattr(observability, name):
+            monkeypatch.setattr(observability, name, getattr(r, name))
     return r
 
 
@@ -57,8 +61,11 @@ class FakeProvider(PaymentProvider):
 
 
 @pytest.fixture
-def shop() -> Shop:
-    return Shop(FakeProvider({"bizum": "timeout"}))
+def shop(recorder) -> Shop:
+    provider = FakeProvider({"bizum": "timeout"})
+    if accepts_observability():
+        return Shop(provider, observability=recorder)
+    return Shop(provider)
 
 
 @pytest.fixture
