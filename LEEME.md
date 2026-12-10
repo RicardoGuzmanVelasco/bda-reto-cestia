@@ -1,0 +1,67 @@
+# Cestia · «No vemos a nuestros clientes»
+
+🇬🇧 [English version](README.md)
+
+Es lunes por la mañana. Acabas de entrar como **ingeniero/a de datos** en **Cestia**, un supermercado online (apps de iOS y Android y web). La semana pasada bajaron los pedidos. Dirección te recibe con una frase:
+
+> «No sé qué hacen los clientes en la app. Veo los pedidos, pero no veo a los que no compran. Quiero ver el recorrido completo, hoy.»
+
+La tienda no tiene **ninguna observabilidad**: ni eventos, ni métricas, y los errores se pierden. Hoy vas a conectarla a un servicio de observabilidad de verdad, a usar esos datos para descubrir **por qué se van los clientes**, a arreglar la causa y a demostrar que el arreglo funciona.
+
+⏱ **Duración:** 80–100 min · 👤 individual o en parejas · 🐍 Python
+
+> El enunciado completo está en inglés en el [README](README.md) (inglés técnico simplificado). Esta guía resume cada reto en castellano.
+
+---
+
+## 0 · Arranque y sorteo (10 min)
+
+1. **Use this template → Create a new repository** (privado), o haz un fork.
+2. En tu copia, **Code → Codespaces → Create codespace**. Espera 1-2 min.
+3. En la terminal, ejecuta `make draw`. El sorteo te asigna **un servicio de observabilidad**. Depende de tu usuario de GitHub: si lo repites, sale el mismo. Tus compañeros tendrán otros, y al final los compararéis. Fuera de Codespaces: `make draw USER=tu-login`. En pareja, usad el login de uno.
+4. Crea una cuenta en el **plan gratuito** del servicio (no hace falta tarjeta). Si te deja elegir región, elige **EU**.
+
+| Servicio | Tipo | Desde Python |
+|---|---|---|
+| [PostHog](https://posthog.com) | analítica de producto | paquete `posthog` |
+| [Umami](https://umami.is) | analítica web (open source) | API HTTP, con `requests` |
+| [Mixpanel](https://mixpanel.com) | analítica de producto | paquete `mixpanel` |
+| [Amplitude](https://amplitude.com) | analítica de producto | paquete `amplitude-analytics` |
+| [Better Stack](https://betterstack.com/telemetry) | logs | paquete `logtail-python` |
+| [Axiom](https://axiom.co) | logs y eventos | paquete `axiom-py` |
+| [Honeycomb](https://www.honeycomb.io) | eventos y trazas | API HTTP, con `requests` |
+
+Trabajas en `shop/` (la tienda). No toques `company/` (clientes, pasarela de pago, sorteo) ni `tests/`. `make check` pasa todos los tests; `make challenge N=2`, solo los del reto 2. **Los tests te dicen cuándo has terminado.** No se conectan a tu servicio (usan una grabadora en su lugar): por eso algunos retos piden una **captura** en `evidence/`.
+
+---
+
+## Reto 1 · Conecta la tienda a tu servicio (20 min)
+
+Implementa `track`, `capture_error` y `flush` en `shop/observability.py` con la librería o API de tu servicio, y pon su nombre en `SERVICE`. Añade la librería a `requirements.txt`. La clave va en `.env` (copia `.env.example`), **nunca en el código**. Ejecuta `make ping`, busca el evento y el error de prueba en tu servicio y haz la captura `evidence/1-ping.png`.
+
+Ojo: un test corta la red y llama a `track`. Si tu servicio se cae, el cliente tiene que poder comprar igual.
+
+## Reto 2 · El plan de medición (20 min)
+
+Lee `TRACKING_PLAN.md` y añade los eventos en `shop/store.py`, con esos nombres y propiedades (`app_opened` ya está hecho, de ejemplo). Antes de enviar un valor, piensa: ¿es un dato personal? ¿se puede pasar a JSON?
+
+## Reto 3 · Un día de clientes (15 min)
+
+`make traffic` simula 200 clientes. Monta en tu servicio un **panel** con el embudo (abren la app → ven producto → añaden → empiezan el pago → pagan) y averigua qué método de pago falla más y por qué. Respuestas en `answers.json`; captura en `evidence/3-dashboard.png`.
+
+## Reto 4 · Los errores que nadie ve (15 min)
+
+Hay clientes que meten un cupón, la tienda les dice «no válido» y se van. ¿Es decisión suya o es un error? En `apply_coupon` hay un `except` que se traga la excepción. Envíala con `capture_error` (el cliente sigue viendo «no válido») y repite `make traffic`. Encuentra el **tipo** de excepción y el **dispositivo** afectado; respuestas en `answers.json` y captura en `evidence/4-error.png`.
+
+## Reto 5 · Arréglalo y demuéstralo (15 min)
+
+Arregla `apply_coupon`: los cupones de ese dispositivo deben funcionar, y un cupón que no existe **no es un error** (se envía `coupon_rejected`, pero no un error). Repite `make traffic` y haz una captura comparando **antes y después**: `evidence/5-after.png`.
+
+---
+
+## Cierre (10 min, en grupo)
+
+1. ¿Qué problema se ve con los eventos y no con la tabla de pedidos?
+2. Compara tu servicio con el de alguien que tenga otro tipo (analítica de producto, logs, eventos). ¿Qué fue fácil? ¿Qué fue difícil? ¿Cuál recomendarías a Cestia y por qué?
+3. ¿Qué datos envías a otra empresa? ¿En qué país se guardan? ¿Necesitan los clientes dar su consentimiento?
+4. ¿Qué pasa si tu servicio se cae? ¿Y si envías un millón de eventos al día?
