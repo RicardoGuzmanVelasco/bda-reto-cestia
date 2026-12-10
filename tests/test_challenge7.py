@@ -95,4 +95,4 @@ def test_both_survive_without_network(assignment, monkeypatch):
 
 
 def test_evidence(assignment):
-    assert evidence("6"), "put a screenshot of the second service with the traffic in evidence/ (name: 6-…png)"
+    assert evidence("7"), "put a screenshot of the second service with the traffic in evidence/ (name: 7-…png)"
