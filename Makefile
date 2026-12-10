@@ -1,4 +1,4 @@
-.PHONY: check challenge draw draw-second ping traffic
+.PHONY: check challenge draw draw-second ping traffic incident
 
 check:            ## all tests
 	pytest
@@ -17,3 +17,6 @@ ping:             ## send one test event and one test error to your service
 
 traffic:          ## one day of customers in the shop
 	python -m company.traffic
+
+incident:         ## a bad day: the payments with Bizum fail
+	python -m company.traffic --incident --customers 300

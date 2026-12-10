@@ -1,6 +1,7 @@
 """One day of traffic: the customers use the shop.
 
 Run:  make traffic          (or: python -m company.traffic --customers 200)
+      make incident         (Bizum is down: all the Bizum payments fail)
 """
 from __future__ import annotations
 
@@ -51,12 +52,13 @@ def session(shop: Shop, customer: Customer, rng: random.Random) -> None:
             method = "card"
 
 
-def run(n: int = 200, seed: int = 7, progress: bool = False, sink=None) -> Shop:
+def run(n: int = 200, seed: int = 7, progress: bool = False, sink=None, incident: bool = False) -> Shop:
     rng = random.Random(seed)
+    provider = PaymentProvider(seed, outage=("bizum",) if incident else ())
     if sink is not None and accepts_observability():
-        shop = Shop(PaymentProvider(seed), observability=sink)
+        shop = Shop(provider, observability=sink)
     else:
-        shop = Shop(PaymentProvider(seed))
+        shop = Shop(provider)
     people = customers(n)
     start = time.monotonic()
     for i, customer in enumerate(people, 1):
@@ -72,10 +74,14 @@ def run(n: int = 200, seed: int = 7, progress: bool = False, sink=None) -> Shop:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--customers", type=int, default=200)
+    parser.add_argument("--incident", action="store_true", help="Bizum is down")
     args = parser.parse_args()
     if observability.SERVICE is None:
         sys.exit("First, do challenge 1: shop/observability.py is not connected to a service.")
-    shop = run(args.customers, progress=True)
+    if args.incident:
+        print("⚠️  Bizum is down. Nobody in the company knows it yet.")
+    shop = run(args.customers, seed=time.time_ns() % 1000 if args.incident else 7, progress=True,
+               incident=args.incident)
     target = getattr(shop, "observability", None)
     print(f"The day is complete: {len(shop.orders)} orders. Now look at your dashboard in {service_name(target)}.")
 
