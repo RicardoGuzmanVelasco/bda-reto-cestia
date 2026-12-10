@@ -1,4 +1,4 @@
-.PHONY: check challenge draw ping traffic
+.PHONY: check challenge draw draw-second ping traffic
 
 check:            ## all tests
 	pytest
@@ -8,6 +8,9 @@ challenge:        ## one challenge: make challenge N=2
 
 draw:             ## the draw of your service: make draw (or make draw USER=your-login)
 	python -m company.draw $(if $(filter command line,$(origin USER)),--user $(USER))
+
+draw-second:      ## extra challenge: your second service
+	python -m company.draw --second
 
 ping:             ## send one test event and one test error to your service
 	python -m company.ping

@@ -4,6 +4,7 @@ The result depends only on your GitHub user. If you run it again, you get the sa
 
 Run:  make draw                 (in Codespaces)
       make draw USER=your-login (on your computer)
+      make draw-second          (extra challenge: your second service)
 Teacher:  python -m company.draw --for login1 login2 …
 """
 from __future__ import annotations
@@ -27,6 +28,26 @@ def draw(login: str) -> Service:
     return SERVICES[int.from_bytes(digest[:8], "big") % len(SERVICES)]
 
 
+def second_draw(login: str) -> Service:
+    """A second service, different from the first one."""
+    rest = [s for s in SERVICES if s != draw(login)]
+    digest = hashlib.sha256(f"{SALT}:second:{login.strip().lower()}".encode()).digest()
+    return rest[int.from_bytes(digest[:8], "big") % len(rest)]
+
+
+def show(login: str, service: Service) -> None:
+    print(f"""
+  🎲  {login}, your service is:  {service.name}  ({service.kind})
+
+      Sign up (free plan):  {service.site}
+      From Python:          {service.python}
+      Documentation:        {service.docs}
+      Errors:               {service.errors}
+
+  The result is in assignment.json. Commit this file.
+""")
+
+
 def github_login() -> str | None:
     if os.environ.get("GITHUB_USER"):
         return os.environ["GITHUB_USER"]
@@ -41,11 +62,22 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--user", help="your GitHub login (if it is not found automatically)")
     parser.add_argument("--for", dest="logins", nargs="+", help="show the draw of these logins")
+    parser.add_argument("--second", action="store_true", help="draw your second service (extra challenge)")
     args = parser.parse_args()
 
     if args.logins:
         for login in args.logins:
-            print(f"{login:<24} {draw(login).name}")
+            print(f"{login:<24} {draw(login).name:<14} {second_draw(login).name}")
+        return
+
+    if args.second:
+        if not ASSIGNMENT.exists():
+            sys.exit("First, run make draw.")
+        assignment = json.loads(ASSIGNMENT.read_text())
+        service = second_draw(assignment["login"])
+        assignment["second_service"] = service.name
+        ASSIGNMENT.write_text(json.dumps(assignment, indent=2) + "\n")
+        show(assignment["login"], service)
         return
 
     login = args.user or github_login()
@@ -53,16 +85,7 @@ def main() -> None:
         sys.exit("I cannot find your GitHub user. Run: make draw USER=your-login")
     service = draw(login)
     ASSIGNMENT.write_text(json.dumps({"login": login, "service": service.name}, indent=2) + "\n")
-    print(f"""
-  🎲  {login}, your service is:  {service.name}  ({service.kind})
-
-      Sign up (free plan):  {service.site}
-      From Python:          {service.python}
-      Documentation:        {service.docs}
-      Errors:               {service.errors}
-
-  The result is in assignment.json. Commit this file.
-""")
+    show(login, service)
 
 
 if __name__ == "__main__":
