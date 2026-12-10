@@ -29,8 +29,8 @@ def draw(login: str) -> Service:
 
 
 def second_draw(login: str) -> Service:
-    """A second service, different from the first one."""
-    rest = [s for s in SERVICES if s != draw(login)]
+    """A second service, different from the first one, with alerts in its free plan."""
+    rest = [s for s in SERVICES if s.free_alerts and s != draw(login)]
     digest = hashlib.sha256(f"{SALT}:second:{login.strip().lower()}".encode()).digest()
     return rest[int.from_bytes(digest[:8], "big") % len(rest)]
 
@@ -43,6 +43,7 @@ def show(login: str, service: Service) -> None:
       From Python:          {service.python}
       Documentation:        {service.docs}
       Errors:               {service.errors}
+      Alerts (challenge 6): {"in the free plan" if service.free_alerts else "NOT in the free plan: read challenge 6"}
 
   The result is in assignment.json. Commit this file.
 """)
