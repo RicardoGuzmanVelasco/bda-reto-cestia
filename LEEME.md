@@ -59,6 +59,25 @@ Arregla `apply_coupon`: los cupones de ese dispositivo deben funcionar, y un cup
 
 ---
 
+## Reto extra · Cambio de proveedor (30 min)
+
+Es viernes y Dirección escribe: «Legal y Finanzas han decidido que el mes que viene cambiamos de servicio de observabilidad. Y el año que viene a lo mejor otra vez. No quiero reescribir la tienda cada vez».
+
+`make draw-second` te asigna un **segundo servicio**, distinto del primero. Crea la cuenta (plan gratuito, región EU) y rediseña con orientación a objetos:
+
+1. **La abstracción:** clase abstracta `Observability` (`ABC` + `@abstractmethod`) con `track`, `capture_error` y `flush`.
+2. **Un adaptador por servicio:** una subclase para cada uno, con el atributo de clase `service` (p. ej. `service = "PostHog"`). Todo el código de un servicio vive en su subclase.
+3. **La factoría:** `create(service=None) -> Observability`. Sin argumento lee `OBSERVABILITY_SERVICE`; si no existe, usa `SERVICE`. Si el servicio no existe, lanza una excepción.
+4. **La tienda recibe el objeto:** `Shop(provider=None, observability=None)`, lo guarda en `self.observability` y le manda todo. Sin argumento usa `create()`. La tienda no debe saber qué servicio usa.
+
+Al terminar, cambiar de proveedor es **una línea en `.env`**: `OBSERVABILITY_SERVICE=<tu segundo servicio>`. Repite `make ping` y `make traffic` y haz la captura `evidence/6-second.png`. Tests: `make challenge N=6`.
+
+Para el cierre: ¿qué ficheros cambiaste para añadir el segundo servicio y cuáles no? Los tests le pasan a la tienda una grabadora que no hereda de `Observability`: ¿por qué funciona? Durante una migración se suele enviar a los dos servicios a la vez unas semanas: ¿cómo lo harías con tu diseño sin tocar la tienda?
+
+Si te pierdes, el [README](README.md#extra-challenge--change-of-provider-30-min) tiene dos pistas: el diagrama del diseño (inversión de dependencias, adaptador, abierto/cerrado) y un ejemplo completo con un servicio de prueba que escribe en la terminal (`ConsoleObservability`), que puedes usar de modelo.
+
+---
+
 ## Cierre (10 min, en grupo)
 
 1. ¿Qué problema se ve con los eventos y no con la tabla de pedidos?

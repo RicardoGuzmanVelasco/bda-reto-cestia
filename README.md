@@ -144,6 +144,128 @@ Tests: `make challenge N=5`
 
 ---
 
+## Extra challenge · Change of provider (30 min)
+
+It is Friday. The management team sends a message:
+
+> "The legal team and the finance team made a decision: next month we change the observability service. Next year, maybe we change again. I do not want to rewrite the shop each time."
+
+Run:
+
+```bash
+make draw-second
+```
+
+You get a **second service**, different from the first. Make an account (free plan, EU region).
+
+Now the shop calls the functions of a module, and the module calls your first service. This is not sufficient. Change the design, with object-oriented programming:
+
+1. **The abstraction.** In `shop/observability.py`, write the abstract class `Observability` (use `ABC` and `@abstractmethod`). It has three abstract methods: `track`, `capture_error` and `flush`.
+2. **One adapter for each service.** Move the code of your first service to a subclass. Then write a subclass for the second service. Each subclass has a class attribute `service` with the name of its service (example: `service = "PostHog"`). All the code of a service stays in its subclass.
+3. **The factory.** Write `create(service=None) -> Observability`. It gives the object of the service. Without an argument, it reads the environment variable `OBSERVABILITY_SERVICE`. If this variable does not exist, it uses `SERVICE`. If the service does not exist, it raises an exception.
+4. **The shop receives the object.** Change the shop to `Shop(provider=None, observability=None)`. The shop keeps the object in `self.observability` and sends all the events to it. Without an argument, the shop uses `create()`. The shop must not know which service it uses.
+
+When you are done, the change of provider is **one line in `.env`**:
+
+```bash
+OBSERVABILITY_SERVICE=<your second service>
+```
+
+Run `make ping` and `make traffic` again. Find the data in the second service. Take a screenshot: `evidence/6-second.png`.
+
+Tests: `make challenge N=6`
+
+Questions for the close:
+
+- Which files did you change to add the second service? Which files did you not change?
+- The tests give the shop a recorder that is not a subclass of `Observability`. Why does the shop work with it?
+- During a migration, you can send the data to the two services at the same time, for some weeks. How do you do it with your design, without a change to the shop?
+
+<details><summary>Hint 1: the design</summary>
+
+```
+Shop ───────────────▶ Observability (abstract)
+                         ▲            ▲
+                         │            │
+               FirstServiceAdapter   SecondServiceAdapter
+                         │            │
+                    library or API of each service
+```
+
+The shop depends on the abstraction, not on the services (*dependency inversion*). Each subclass changes the API of one service into the API of the shop (*adapter*). To add a service, you add a class: you do not change the shop (*open/closed*).
+</details>
+
+<details><summary>Hint 2: an example with a service that writes to the terminal</summary>
+
+This example is not one of the services of the draw. It writes the events in the terminal. Use it as a model for your two adapters.
+
+```python
+# shop/observability.py
+from __future__ import annotations
+
+import os
+from abc import ABC, abstractmethod
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+SERVICE = "..."  # your first service, as before
+
+
+class Observability(ABC):
+    service: str
+
+    @abstractmethod
+    def track(self, event: str, user_id: str, properties: dict) -> None: ...
+
+    @abstractmethod
+    def capture_error(self, error: Exception, user_id: str, properties: dict) -> None: ...
+
+    @abstractmethod
+    def flush(self) -> None: ...
+
+
+class ConsoleObservability(Observability):
+    service = "Console"
+
+    def track(self, event, user_id, properties):
+        print(f"[event] {user_id} {event} {properties}")
+
+    def capture_error(self, error, user_id, properties):
+        print(f"[error] {user_id} {type(error).__name__}: {error} {properties}")
+
+    def flush(self):
+        pass
+
+
+ADAPTERS = {cls.service: cls for cls in [ConsoleObservability]}  # add your two classes
+
+
+def create(service: str | None = None) -> Observability:
+    name = service or os.environ.get("OBSERVABILITY_SERVICE") or SERVICE
+    if name not in ADAPTERS:
+        raise ValueError(f"Unknown observability service: {name}")
+    return ADAPTERS[name]()
+```
+
+```python
+# shop/store.py
+class Shop:
+    def __init__(self, provider=None, observability=None):
+        self.provider = provider or PaymentProvider()
+        self.observability = observability or create()
+
+    def open_app(self, customer):
+        self.carts.setdefault(customer.id, Cart())
+        self.observability.track("app_opened", customer.id, context(customer))
+```
+
+Then try it: `OBSERVABILITY_SERVICE=Console make ping`.
+</details>
+
+---
+
 ## Close (10 min, as a group)
 
 1. Which problem can you see with the events, but not with the table of orders?
