@@ -30,15 +30,15 @@ The shop has **no observability**: no events, no metrics, and the errors are los
 
 **The services of the draw**
 
-| Service | Type | From Python |
-|---|---|---|
-| [PostHog](https://posthog.com) | product analytics | package `posthog` |
-| [Umami](https://umami.is) | web analytics (open source) | HTTP API, with `requests` |
-| [Mixpanel](https://mixpanel.com) | product analytics | package `mixpanel` |
-| [Amplitude](https://amplitude.com) | product analytics | package `amplitude-analytics` |
-| [Better Stack](https://betterstack.com/telemetry) | logs | package `logtail-python` |
-| [Axiom](https://axiom.co) | logs and events | package `axiom-py` |
-| [Honeycomb](https://www.honeycomb.io) | events and traces | HTTP API, with `requests` |
+| Service | Type | From Python | Free alerts |
+|---|---|---|---|
+| [PostHog](https://posthog.com) | product analytics | package `posthog` | ✅ |
+| [Umami](https://umami.is) | web analytics (open source) | HTTP API, with `requests` | ❌ |
+| [Mixpanel](https://mixpanel.com) | product analytics | package `mixpanel` | ❌ |
+| [Amplitude](https://amplitude.com) | product analytics | package `amplitude-analytics` | ✅ |
+| [Better Stack](https://betterstack.com/telemetry) | logs | package `logtail-python` | ❌ |
+| [Axiom](https://axiom.co) | logs and events | package `axiom-py` | ✅ |
+| [Honeycomb](https://www.honeycomb.io) | events and traces | HTTP API, with `requests` | ✅ |
 
 **The code**
 
@@ -144,6 +144,35 @@ Tests: `make challenge N=5`
 
 ---
 
+## Challenge 6 · An alert for the bad day (15 min)
+
+Nobody looks at the dashboard at 3 a.m. An alert looks at the data for you, and it tells a person when something is wrong.
+
+⚠️ **Not all the services have alerts in the free plan.** `make draw` tells you if your service has them.
+
+**If your service has alerts in the free plan:**
+
+1. In your service, make an alert that tells you when **the payments fail too much**. You choose the condition, the threshold and the time window.
+2. Run `make traffic`. The alert must **not** start: this is a normal day.
+3. Run `make incident`. Bizum is down, and all the Bizum payments fail. The alert must start. Take a screenshot of the alert that you received: `evidence/6-alert.png`.
+4. Complete `ALERTS.md` with `Status: done`.
+
+**If your service does not have alerts in the free plan:**
+
+1. Read the documentation and the prices of your service. Find the cheapest plan with alerts, and how you make this alert in that plan. Write it in `ALERTS.md`.
+2. Then you have two options:
+   - Skip the alert: `Status: skipped`.
+   - Do the extra challenge first. Your second service always has alerts in the free plan. Then come back, do the steps above with the second service, and write `Status: done with my second service`.
+
+Tests: `make challenge N=6`
+
+<details><summary>Hint</summary>
+
+On a normal day, some payments also fail. If the alert starts each day, the team stops reading it. Look at your data of a normal day before you choose the threshold. A ratio (failures / payments) is frequently better than a count: why?
+</details>
+
+---
+
 ## Extra challenge · Change of provider (30 min)
 
 It is Friday. The management team sends a message:
@@ -156,7 +185,7 @@ Run:
 make draw-second
 ```
 
-You get a **second service**, different from the first. Make an account (free plan, EU region).
+You get a **second service**, different from the first. The second service always has alerts in the free plan (challenge 6). Make an account (free plan, EU region).
 
 Now the shop calls the functions of a module, and the module calls your first service. This is not sufficient. Change the design, with object-oriented programming:
 
@@ -171,9 +200,9 @@ When you are done, the change of provider is **one line in `.env`**:
 OBSERVABILITY_SERVICE=<your second service>
 ```
 
-Run `make ping` and `make traffic` again. Find the data in the second service. Take a screenshot: `evidence/6-second.png`.
+Run `make ping` and `make traffic` again. Find the data in the second service. Take a screenshot: `evidence/7-second.png`.
 
-Tests: `make challenge N=6`
+Tests: `make challenge N=7`
 
 Questions for the close:
 

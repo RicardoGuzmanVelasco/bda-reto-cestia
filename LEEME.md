@@ -21,15 +21,15 @@ La tienda no tiene **ninguna observabilidad**: ni eventos, ni métricas, y los e
 3. En la terminal, ejecuta `make draw`. El sorteo te asigna **un servicio de observabilidad**. Depende de tu usuario de GitHub: si lo repites, sale el mismo. Tus compañeros tendrán otros, y al final los compararéis. Fuera de Codespaces: `make draw USER=tu-login`. En pareja, usad el login de uno.
 4. Crea una cuenta en el **plan gratuito** del servicio (no hace falta tarjeta). Si te deja elegir región, elige **EU**.
 
-| Servicio | Tipo | Desde Python |
-|---|---|---|
-| [PostHog](https://posthog.com) | analítica de producto | paquete `posthog` |
-| [Umami](https://umami.is) | analítica web (open source) | API HTTP, con `requests` |
-| [Mixpanel](https://mixpanel.com) | analítica de producto | paquete `mixpanel` |
-| [Amplitude](https://amplitude.com) | analítica de producto | paquete `amplitude-analytics` |
-| [Better Stack](https://betterstack.com/telemetry) | logs | paquete `logtail-python` |
-| [Axiom](https://axiom.co) | logs y eventos | paquete `axiom-py` |
-| [Honeycomb](https://www.honeycomb.io) | eventos y trazas | API HTTP, con `requests` |
+| Servicio | Tipo | Desde Python | Alertas gratis |
+|---|---|---|---|
+| [PostHog](https://posthog.com) | analítica de producto | paquete `posthog` | ✅ |
+| [Umami](https://umami.is) | analítica web (open source) | API HTTP, con `requests` | ❌ |
+| [Mixpanel](https://mixpanel.com) | analítica de producto | paquete `mixpanel` | ❌ |
+| [Amplitude](https://amplitude.com) | analítica de producto | paquete `amplitude-analytics` | ✅ |
+| [Better Stack](https://betterstack.com/telemetry) | logs | paquete `logtail-python` | ❌ |
+| [Axiom](https://axiom.co) | logs y eventos | paquete `axiom-py` | ✅ |
+| [Honeycomb](https://www.honeycomb.io) | eventos y trazas | API HTTP, con `requests` | ✅ |
 
 Trabajas en `shop/` (la tienda). No toques `company/` (clientes, pasarela de pago, sorteo) ni `tests/`. `make check` pasa todos los tests; `make challenge N=2`, solo los del reto 2. **Los tests te dicen cuándo has terminado.** No se conectan a tu servicio (usan una grabadora en su lugar): por eso algunos retos piden una **captura** en `evidence/`.
 
@@ -59,18 +59,35 @@ Arregla `apply_coupon`: los cupones de ese dispositivo deben funcionar, y un cup
 
 ---
 
+## Reto 6 · Una alerta para el día malo (15 min)
+
+Nadie mira el panel a las 3 de la mañana: una alerta vigila los datos por ti y avisa a una persona cuando algo va mal.
+
+⚠️ **No todos los servicios tienen alertas en el plan gratuito.** `make draw` te dice si el tuyo las tiene.
+
+**Si tu servicio las tiene gratis:** crea una alerta que avise cuando **fallen demasiados pagos** (tú eliges condición, umbral y ventana de tiempo). Con `make traffic` (un día normal) **no** debe saltar. Con `make incident` (Bizum se cae y fallan todos sus pagos) sí. Haz la captura de la alerta recibida, `evidence/6-alert.png`, y rellena `ALERTS.md` con `Status: done`.
+
+**Si tu servicio no las tiene gratis:** investiga en su documentación y precios cuál es el plan más barato con alertas y cómo se haría esta alerta en él, y escríbelo en `ALERTS.md`. Después, dos opciones:
+
+- Omitirla: `Status: skipped`.
+- Hacer antes el reto extra: tu segundo servicio siempre tiene alertas gratis. Vuelve después, haz los pasos de arriba con él y pon `Status: done with my second service`.
+
+Tests: `make challenge N=6`. Pista: un día normal también fallan pagos; si la alerta salta todos los días, el equipo deja de leerla. ¿Es mejor un número de fallos o una proporción (fallos / pagos)? ¿Por qué?
+
+---
+
 ## Reto extra · Cambio de proveedor (30 min)
 
 Es viernes y Dirección escribe: «Legal y Finanzas han decidido que el mes que viene cambiamos de servicio de observabilidad. Y el año que viene a lo mejor otra vez. No quiero reescribir la tienda cada vez».
 
-`make draw-second` te asigna un **segundo servicio**, distinto del primero. Crea la cuenta (plan gratuito, región EU) y rediseña con orientación a objetos:
+`make draw-second` te asigna un **segundo servicio**, distinto del primero y siempre con alertas gratis (reto 6). Crea la cuenta (plan gratuito, región EU) y rediseña con orientación a objetos:
 
 1. **La abstracción:** clase abstracta `Observability` (`ABC` + `@abstractmethod`) con `track`, `capture_error` y `flush`.
 2. **Un adaptador por servicio:** una subclase para cada uno, con el atributo de clase `service` (p. ej. `service = "PostHog"`). Todo el código de un servicio vive en su subclase.
 3. **La factoría:** `create(service=None) -> Observability`. Sin argumento lee `OBSERVABILITY_SERVICE`; si no existe, usa `SERVICE`. Si el servicio no existe, lanza una excepción.
 4. **La tienda recibe el objeto:** `Shop(provider=None, observability=None)`, lo guarda en `self.observability` y le manda todo. Sin argumento usa `create()`. La tienda no debe saber qué servicio usa.
 
-Al terminar, cambiar de proveedor es **una línea en `.env`**: `OBSERVABILITY_SERVICE=<tu segundo servicio>`. Repite `make ping` y `make traffic` y haz la captura `evidence/6-second.png`. Tests: `make challenge N=6`.
+Al terminar, cambiar de proveedor es **una línea en `.env`**: `OBSERVABILITY_SERVICE=<tu segundo servicio>`. Repite `make ping` y `make traffic` y haz la captura `evidence/7-second.png`. Tests: `make challenge N=7`.
 
 Para el cierre: ¿qué ficheros cambiaste para añadir el segundo servicio y cuáles no? Los tests le pasan a la tienda una grabadora que no hereda de `Observability`: ¿por qué funciona? Durante una migración se suele enviar a los dos servicios a la vez unas semanas: ¿cómo lo harías con tu diseño sin tocar la tienda?
 
